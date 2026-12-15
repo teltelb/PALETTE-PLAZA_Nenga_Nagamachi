@@ -500,6 +500,10 @@
                 <input id="optAddrConversion" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-0" />
                 <span class="text-[15px]">宛名データ変換料金</span>
               </label>
+              <label class="group inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 transition hover:bg-slate-100">
+                <input id="optNetAddrDiscount" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-0" />
+                <span class="text-[15px]">ネット宛名印刷割引</span>
+              </label>
               <label class="additional-order-option is-disabled group inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 transition hover:bg-slate-100">
                 <input id="optAdditionalOrder" type="checkbox" disabled aria-describedby="additionalOrderHelp" class="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-0" />
                 <span>追加注文<span id="additionalOrderHelp" class="additional-order-help">印刷仕上げのみ・1,000円引き</span></span>
@@ -887,6 +891,7 @@ function getCardBarcode(type){
         }
       const ADDR_BARCODE = '07019500';
       const ADDR_COUPON_DISCOUNT = { data: 20, paper: 50 };
+      const NET_ADDR_DATA_PRICE = 60;
       const ADDITIONAL_ORDER_DISCOUNT = 1000;
       function syncAdditionalOrderControl() {
         const finish = document.getElementById('finish').value;
@@ -907,14 +912,17 @@ function getCardBarcode(type){
           const paperQty = s.addrPaperCount || 0;
           const fixQty = s.addrFixCount || 0;
           const hasCoupon = !!(s.coupon > 0);
-          const dataUnit = Math.max(0, UNIT.addrData - (hasCoupon ? ADDR_COUPON_DISCOUNT.data : 0));
+          // ネット割引は1枚60円。DMクーポンの宛名割引とは重ねて値引きしない。
+          const dataUnit = s.optNetAddrDiscount
+            ? NET_ADDR_DATA_PRICE
+            : Math.max(0, UNIT.addrData - (hasCoupon ? ADDR_COUPON_DISCOUNT.data : 0));
           const paperUnit = Math.max(0, UNIT.addrPaper - (hasCoupon ? ADDR_COUPON_DISCOUNT.paper : 0));
-          const dataName = hasCoupon ? '宛名印刷（データ）' : '宛名印刷（データ）';
+          const dataName = s.optNetAddrDiscount ? '宛名印刷（データ・ネット割引）' : '宛名印刷（データ）';
           const paperName = hasCoupon ? '宛名印刷（紙媒体）' : '宛名印刷（紙媒体）';
           // 宛名（データ）のバーコードは条件で切替
-          // ・クーポン未指定: 68210304
-          // ・クーポン指定あり: 68210403
-          const dataCode = hasCoupon ? '68210403' : '68210304';
+          // ・ネット割引: 59404804（DMクーポン併用時も優先）
+          // ・DMクーポンのみ: 68210403、通常: 68210304
+          const dataCode = s.optNetAddrDiscount ? '59404804' : hasCoupon ? '68210403' : '68210304';
           const paperCode = hasCoupon ? '68216900' : '68210502';
           return {
             data: {
@@ -976,6 +984,7 @@ function getCardBarcode(type){
           optProof: document.getElementById('optProof').checked,
           optLogoCut: document.getElementById('optLogoCut').checked,
           optAddrConversion: document.getElementById('optAddrConversion').checked,
+          optNetAddrDiscount: document.getElementById('optNetAddrDiscount').checked,
          optScanCount: toInt(document.getElementById('optScanCount').value),
        };
      }
@@ -1761,6 +1770,7 @@ document.getElementById('sumExclCard').textContent = `¥${yen(items.filter(it =>
         optProof: document.getElementById('optProof').checked,
         optLogoCut: document.getElementById('optLogoCut').checked,
         optAddrConversion: document.getElementById('optAddrConversion').checked,
+        optNetAddrDiscount: document.getElementById('optNetAddrDiscount').checked,
         optScanCount: document.getElementById('optScanCount').value,
       });
     
